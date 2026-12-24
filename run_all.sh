@@ -6,12 +6,7 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-set -a
-# shellcheck disable=SC1091
-source .env
-set +a
-
-BLENDER="${BLENDER_BIN:-blender}"
+BLENDER="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); from config import get_env; print(get_env("BLENDER_BIN", "blender"))')"
 
 echo "=== [1/5] Fetching public community chest/map metadata (zeldamods) ==="
 python3 scripts/fetch_map_and_chests.py

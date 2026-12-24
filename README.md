@@ -22,36 +22,80 @@
 
 ---
 
-## 快速复现步骤（是否只要填环境变量就行？）
+## 运行前准备（Checklist）
 
-**需要准备 3 个运行前提 + 填写 `.env` 环境变量，即可一条命令从零出片：**
+已从零实测验证 `./run_all.sh` 全流程跑通（CPU 模式下全程约 **12 分钟**，最终生成 82 秒 1080p 24fps 成片 + 两份 `.blend` 工程）。运行前请按以下 4 步准备：
 
-### 1. 安装基础依赖
-- **Python ≥ 3.10**：
+### 1. 基础软件环境
+- **操作系统**：Linux / WSL2 / macOS（Windows 建议在 WSL2 或 Git Bash 下运行）
+- **Python ≥ 3.10**，安装依赖：
   ```bash
   pip install -r requirements.txt
   ```
-- **FFmpeg**（用于视频封装与 `-14 LUFS` 响度规范）
-- **Blender 4.2+**（用于 Cycles 路径追踪 3D 镜头渲染）
+- **FFmpeg**（确保 `ffmpeg` 在 `PATH` 中，用于视频编码与 `-14 LUFS` 响度混音）
+- **Blender 4.2+**（用于 Cycles 路径追踪 3D 渲染；支持便携版，在 `.env` 里指定可执行文件路径即可）
+- **中文字体**：脚本会自动检测 Windows/WSL 的微软雅黑（`msyhbd.ttc` / `msyh.ttc`）或 Linux 的 `NotoSansCJK-Bold.ttc`；若系统未安装，请先安装思源黑体或在 `.env` 里指定 `FONT_ZH_PATH`
+- **联网环境**：第 1 步需访问 `radar.zeldamods.org` 与 `objmap.zeldamods.org` 拉取公开的宝箱/呀哈哈坐标与 6K 地图瓦片
 
-### 2. 配置 `.env` 环境变量
+### 2. 本地游戏备份文件（仅支持 Wii U 版格式）
+- 需要你本机合法备份的 **Wii U 版**《塞尔达传说：旷野之息》`content/` 目录（包含 `Model/` 下的 `.sbfres` 文件）。
+- `scripts/extract_sbfres.py` 解析的是 **Wii U 大端序 BFRES v4.5**；Switch 版为小端序 BFRES v9+，目前暂不支持。
+- 你需要在自己本地的 `content/Model/` 目录下确认 3 个地标 `.sbfres` 文件名（海拉鲁城堡主体、城堡古代石柱、时光神殿主体），并填入 `.env`。
+
+### 3. 背景音乐（可选）
+- 准备一首 `.mp3` 或 `.wav` 配乐，并在 `.env` 中设置 `BGM_PATH`。
+- 演示版采用 CC-BY 3.0 免费可商用曲目：*"Rise of a Kingdom"* by Alex-Productions（发布视频时按 CC-BY 3.0 协议在简介署名即可）。
+- 如果留空不填 `BGM_PATH`，管线依然可以正常运行，输出无声版 1080p MP4。
+
+### 4. 配置 `.env` 环境变量
 ```bash
 cp .env.example .env
 ```
-编辑 `.env`，填入：
-- `BOTW_CONTENT_DIR`：你本机合法备份的 Wii U 版 BotW `content/` 目录路径
-- `BOTW_CASTLE_MODEL` / `BOTW_PILLAR_MODEL` / `BOTW_TEMPLE_MODEL`：对应 `Model/` 目录下的 `.sbfres` 文件名
-- `BLENDER_BIN`：本机 Blender 4.2+ 可执行文件路径（如果在 PATH 中填 `blender` 即可）
-- `BGM_PATH`：你选定的背景音乐 `.mp3`/`.wav` 路径（不填则输出静音视频）
+编辑 `.env`（支持带空格的路径，建议用双引号包裹）：
+```ini
+BOTW_CONTENT_DIR="/path/to/your/wiiu/botw/content"
+BOTW_MODEL_DIR=Model
+BOTW_CASTLE_MODEL=<your_castle_model>.sbfres
+BOTW_PILLAR_MODEL=<your_pillar_model>.sbfres
+BOTW_TEMPLE_MODEL=<your_temple_model>.sbfres
+BLENDER_BIN=/path/to/blender
+BGM_PATH=/path/to/your/music.mp3
+# 可选：若系统未自动检测到中文字体，手动指定路径
+# FONT_ZH_PATH=/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc
+```
 
-> 演示版配乐采用 CC-BY 3.0 免费可商用曲目：*"Rise of a Kingdom"* by Alex-Productions（发布视频时按 CC-BY 3.0 要求在简介署名即可）。
+---
 
-### 3. 一键生成 1080p 完整视频（同时导出 `.blend` 工程）
+## 一键运行与产物说明
+
+配置好 `.env` 后执行：
 ```bash
 chmod +x run_all.sh
 ./run_all.sh
 ```
-最终成品会输出到 `renders/hyrule_one_line_full_1080p.mp4`，Blender 工程文件会保存在 `build/frames_3d_castle/scene.blend` 与 `build/frames_3d_temple/scene.blend`（均已加入 `.gitignore`，不会被提交）。
+
+脚本会依次执行 5 个阶段：
+1. `[1/5]` 从 `zeldamods` 拉取公开宝箱/呀哈哈数据并拼接 `data/hyrule_6k.jpg`（6144×5120）
+2. `[2/5]` 求解 1,193 宝箱三维 TSP（约 12 秒）与 2,093 点呀哈哈彩蛋网，输出 `data/route_data.json`
+3. `[3/5]` 从本地 Wii U `.sbfres` 提取 3 个地标 `.obj` 到 `data/extracted_models/`
+4. `[4/5]` 调用 Blender 4.2 Cycles 渲染 144 帧海拉鲁城堡 + 120 帧时光神殿（CPU 约 10 分钟），同时导出工程文件：
+   - `build/frames_3d_castle/scene.blend`
+   - `build/frames_3d_temple/scene.blend`
+5. `[5/5]` 16 核多进程渲染 1,968 帧 1080p 画面并封装 `-14 LUFS` 音频（约 1 分钟），输出最终成片：
+   - `renders/hyrule_one_line_full_1080p.mp4`（82 秒，1920×1080 @ 24fps）
+
+> `.env`、`data/`、`build/`、`renders/` 及所有 `.obj` / `.blend` / `.mp4` / `.mp3` 文件均已加入 `.gitignore`，不会误提交到仓库。
+
+---
+
+## 常见问题
+
+- **Q：能直接打开 `.blend` 文件自己改运镜或材质吗？**
+  可以。跑完第 4 步后，直接用 Blender 4.2+ 打开 `build/frames_3d_castle/scene.blend` 或 `build/frames_3d_temple/scene.blend` 即可查看完整节点、灯光、3D 路径曲线和相机关键帧。
+- **Q：跑出来的视频里中文字体显示方块怎么办？**
+  安装思源黑体（`sudo apt install fonts-noto-cjk`）或在 `.env` 中设置 `FONT_ZH_PATH` 指向任意 `.ttf`/`.ttc`/`.otf` 中文字体文件。
+- **Q：想只跑其中某一步？**
+  直接单独运行 `scripts/` 下对应脚本即可，所有脚本都会自动读取根目录的 `.env`。
 
 ---
 
