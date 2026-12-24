@@ -1,0 +1,36 @@
+# Secrets & local machine config
+.env
+
+# Generated data, intermediate frames, extracted meshes, and final renders
+data/
+build/
+renders/
+
+# Never commit copyrighted game assets, audio, or video artifacts
+*.sbfres
+*.bfres
+*.sstera
+*.tscb
+*.smubin
+*.obj
+*.mtl
+*.fbx
+*.glb
+*.blend
+*.blend1
+*.npy
+*.mp4
+*.mkv
+*.mov
+*.mp3
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Python / OS noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>如何一条线开完海拉鲁全部宝箱？ · BOTW v2 电影级战术演示</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- 2D 6K High-Res Hyrule Map Canvas -->
+    <canvas id="mapCanvas"></canvas>
+
+    <!-- 3D Real-Heightmap Monochrome Hyrule Castle Canvas -->
+    <canvas id="threeCanvas"></canvas>
+
+    <!-- Subtle tactical vignette -->
+    <div class="vignette"></div>
+
+    <!-- Top Tactical HUD -->
+    <header id="hudTop" class="hud-top">
+      <div class="hud-top-row">
+        <div class="hud-location">
+          <span id="hudRegion" class="region-main">初始台地</span>
+          <span class="region-sep">|</span>
+          <span id="hudSub" class="region-sub">复苏神庙</span>
+          <span id="hudPhaseBadge" class="phase-badge hidden">+900 呀哈哈大合体</span>
+        </div>
+        <div class="hud-metrics">
+          <div class="metric-dist">
+            <span id="hudDist">0.00</span><span class="metric-unit">km</span>
+          </div>
+          <span class="metric-sep">|</span>
+          <div class="metric-count">
+            <span id="hudCount">0</span><span class="metric-unit-zh">处</span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-progress-track">
+        <div id="hudProgressFill" class="hud-progress-fill">
+          <span class="hud-progress-head"></span>
+        </div>
+        <div class="hud-ticks" id="hudTicks"></div>
+      </div>
+    </header>
+
+    <!-- 3D Intro Badge (Endfield / Dragonspine style) -->
+    <div id="hud3dBadge" class="hud-3d-badge hidden">
+      <div class="badge-left" id="badge3dName">海拉鲁城堡</div>
+      <div class="badge-right">
+        <span id="badge3dCurr">0</span>
+        <span class="badge-slash">/</span>
+        <span id="badge3dTotal">81</span>
+      </div>
+      <div class="badge-accent"></div>
+    </div>
+
+    <!-- 3D Subtitle Tag -->
+    <div id="hud3dSub" class="hud-3d-sub hidden">
+      <div class="callout-tag-row">
+        <span class="callout-tag">REAL BOTW HEIGHTMAP // 1:1 地形高程重建</span>
+        <span class="callout-slant"></span>
+      </div>
+      <div class="callout-headline">盘旋在灾厄城堡的 <span class="hl">81 处</span> 立体宝箱</div>
+    </div>
+
+    <!-- Reticle Target Overlay for Intro Lock-on -->
+    <div id="reticleOverlay" class="reticle-overlay hidden">
+      <div class="reticle-ring-outer"></div>
+      <div class="reticle-ring"></div>
+      <div class="reticle-cross-h"></div>
+      <div class="reticle-cross-v"></div>
+      <div class="reticle-dot"></div>
+      <div class="reticle-label">
+        <span class="reticle-line"></span>
+        <div class="reticle-tag-box">
+          <span class="reticle-tag" id="reticleName">海拉鲁城堡</span>
+          <span class="reticle-coord">HYRULE CASTLE · -254 / -1060</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Dramatic Intertitle (for Korok Web Finale!) -->
+    <div id="finaleBanner" class="finale-banner hidden">
+      <div class="finale-kicker">BONUS PROTOCOL // 900 KOROK SEEDS INJECTED</div>
+      <div class="finale-title">等等……如果把 <span class="hl">900 颗呀哈哈</span> 也连进来呢？</div>
+    </div>
+
+    <!-- Bottom-Left Tactical Narrative Callout Card -->
+    <section id="calloutCard" class="callout-card hidden">
+      <div class="callout-tag-row">
+        <span id="calloutTag" class="callout-tag">起点 · 复苏神庙</span>
+        <span class="callout-slant"></span>
+      </div>
+      <div id="calloutHeadline" class="callout-headline">
+        离复苏神庙仅 <span class="hl">29 米</span>
+      </div>
+    </section>
+
+    <!-- Live Link Wealth & Suffering Telemetry (Bottom-Right) -->
+    <aside id="telemetryBox" class="telemetry-box">
+      <div class="tele-header">LINK TELEMETRY // 实时账单</div>
+      <div class="tele-row"><span class="tele-k">累计折现</span><span id="teleRupees" class="tele-v gold">0 卢比</span></div>
+      <div class="tele-row"><span class="tele-k">累计爬升</span><span id="teleClimb" class="tele-v">0 m (0.00 珠峰)</span></div>
+      <div class="tele-row"><span class="tele-k">武器爆满</span><span id="teleWeapons" class="tele-v">×0 次</span></div>
+      <div class="tele-sep"></div>
+      <div class="tele-row"><span class="tele-k">当前开箱</span><span id="teleDrop" class="tele-v">石宝箱 · 珍稀防具</span></div>
+      <div class="tele-row"><span class="tele-k">当前海拔</span><span id="teleAlt" class="tele-v">237 m</span></div>
+    </aside>
+
+    <!-- Floating Director Control Dock -->
+    <footer id="controlDock" class="control-dock">
+      <button id="btnPlay" class="ctrl-btn primary" title="播放 / 暂停 (Space)">⏸ 暂停</button>
+      <button id="btnReplay" class="ctrl-btn" title="从头播放 (R)">↺ 重播</button>
+      <button id="btnAudio" class="ctrl-btn" title="开关原声配乐 (M)">🔇 开启配乐</button>
+
+      <div class="ctrl-divider"></div>
+
+      <div class="mode-group">
+        <button class="ctrl-btn mode-btn active" data-mode="director">🎬 导演镜头</button>
+        <button class="ctrl-btn mode-btn" data-mode="3d">🏔 3D 城堡</button>
+        <button class="ctrl-btn mode-btn" data-mode="korok">✨ 呀哈哈彩蛋</button>
+        <button class="ctrl-btn mode-btn" data-mode="free">✋ 自由探索</button>
+      </div>
+
+      <div class="ctrl-divider"></div>
+
+      <div class="scrubber-wrap">
+        <input id="timelineSlider" type="range" min="0" max="1000" value="0" step="1" />
+        <span id="timeLabel" class="time-label">00:00 / 01:12</span>
+      </div>
+
+      <div class="ctrl-divider"></div>
+
+      <button id="btnSpeed" class="ctrl-btn" title="切换倍速">1.0x</button>
+      <button id="btnHudHide" class="ctrl-btn" title="纯净录制模式 (H)">纯净</button>
+    </footer>
+
+    <!-- Loading Screen -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loading-box">
+        <div class="loading-kicker">HYRULE TACTICAL ROUTE ENGINE v2.0 // BOTW</div>
+        <div class="loading-title">如何一条线开完海拉鲁全部宝箱？</div>
+        <div class="loading-sub" id="loadingStatus">正在载入 6K 海拉鲁高清地图与真实高程模型...</div>
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgmAudio" src="./data/soundtrack.wav" preload="auto"></audio>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
